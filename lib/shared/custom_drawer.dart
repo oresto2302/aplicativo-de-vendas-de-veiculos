@@ -56,6 +56,14 @@ class CustomDrawer extends StatelessWidget {
               // A navegação será tratada pelo redirect do go_router
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline),
+            title: const Text('Anunciar Veículo'),
+            onTap: () {
+              context.pop(); // Fecha o drawer antes de navegar
+              context.push('/register-vehicle'); // Vai para a tela de add
+            },
+          ),
         ],
       ),
     );

@@ -36,7 +36,7 @@ class StorageService {
 
       String content = await file.readAsString();
       List<dynamic> jsonList = jsonDecode(content);
-      return jsonList.map((json) => Vehicle.fromMap(json)).toList();
+      return jsonList.map((v) => Vehicle.fromMap(v['id'], v)).toList();
     } catch (e, s) {
       developer.log("Error reading file", name: key, error: e, stackTrace: s);
       return [];

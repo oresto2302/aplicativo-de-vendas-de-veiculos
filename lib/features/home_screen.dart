@@ -14,8 +14,16 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Catálogo de Veículos'),
+        title: const Text('Catálogo'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              // Chama o método para recarregar os veículos
+              Provider.of<VehicleProvider>(context, listen: false).loadVehicles();
+            },
+            tooltip: 'Recarregar',
+          ),
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
               return IconButton(

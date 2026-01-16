@@ -1,10 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService with ChangeNotifier {
-  static const _usernameKey = 'username';
-  static const _passwordKey = 'password';
-  static const _loggedInKey = 'isLoggedIn';
+  // Chave para armazenar o nome de usuário da sessão atual
+  static const _loggedInUserKey = 'loggedInUser';
+  // Chave para armazenar o mapa de todos os usuários
+  static const _usersKey = 'users';
 
   bool _isLoggedIn = false;
   String? _username;
@@ -12,51 +14,85 @@ class AuthService with ChangeNotifier {
   bool get isLoggedIn => _isLoggedIn;
   String? get username => _username;
 
-  // O construtor agora está vazio
   AuthService();
 
-  // Método de inicialização público para ser chamado antes da execução do aplicativo
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _isLoggedIn = prefs.getBool(_loggedInKey) ?? false;
-    if (_isLoggedIn) {
-      _username = prefs.getString(_usernameKey);
+    // Verifica se há um usuário salvo da sessão anterior
+    _username = prefs.getString(_loggedInUserKey);
+    if (_username != null) {
+      _isLoggedIn = true;
     }
-    // Não há necessidade de chamar notifyListeners() aqui, pois o aplicativo ainda não foi construído.
-    // O refreshListenable do roteador obterá o estado inicial correto.
+    // Não é necessário notificar os ouvintes aqui, o estado inicial será pego pelo GoRouter
   }
+
+  // --- Funções Auxiliares para gerenciar usuários ---
+
+  // Busca o mapa de todos os usuários do SharedPreferences
+  Future<Map<String, dynamic>> _getUsers() async {
+    final prefs = await SharedPreferences.getInstance();
+    final usersString = prefs.getString(_usersKey);
+    if (usersString != null) {
+      try {
+        return json.decode(usersString) as Map<String, dynamic>;
+      } catch (e) {
+        return {}; // Retorna mapa vazio se houver erro na decodificação
+      }
+    }
+    return {}; // Retorna mapa vazio se não houver usuários
+  }
+
+  // Salva o mapa de todos os usuários no SharedPreferences
+  Future<void> _saveUsers(Map<String, dynamic> users) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_usersKey, json.encode(users));
+  }
+
+  // --- Métodos Públicos ---
 
   Future<Map<String, dynamic>> login(String username, String password) async {
-    if (username.trim().isEmpty || password.isEmpty) {
-      return {'success': false, 'message': 'Nome de usuário e senha são obrigatórios.'};
-    }
+    final users = await _getUsers();
+    final trimmedUsername = username.trim();
+    final storedPassword = users[trimmedUsername];
 
-    final prefs = await SharedPreferences.getInstance();
-    final storedUsername = prefs.getString(_usernameKey);
-    final storedPassword = prefs.getString(_passwordKey);
-
-    if (storedUsername == username.trim() && storedPassword == password) {
+    if (storedPassword != null && storedPassword == password) {
       _isLoggedIn = true;
-      _username = username.trim();
-      await prefs.setBool(_loggedInKey, true);
+      _username = trimmedUsername;
+      
+      // Salva o usuário logado para persistir a sessão
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_loggedInUserKey, _username!);
+
       notifyListeners();
-      return {'success': true, 'message': 'Login bem-sucedido!'};
-    } else {
-      return {'success': false, 'message': 'Nome de usuário ou senha inválidos.'};
+      return {'success': true, 'message': 'Logado com sucesso!'};
     }
+    return {'success': false, 'message': 'Credenciais inválidas ou usuário não encontrado.'};
   }
 
-  Future<void> register(String username, String password) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_usernameKey, username.trim());
-    await prefs.setString(_passwordKey, password);
+  Future<Map<String, dynamic>> register(String username, String password) async {
+    final users = await _getUsers();
+    final trimmedUsername = username.trim();
+
+    // Verifica se o usuário já existe
+    if (users.containsKey(trimmedUsername)) {
+        return {'success': false, 'message': 'Este nome de usuário já está em uso.'};
+    }
+
+    // Adiciona o novo usuário ao mapa
+    users[trimmedUsername] = password;
+    await _saveUsers(users);
+    
+    return {'success': true, 'message': 'Usuário cadastrado com sucesso!'};
   }
 
   Future<void> logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_loggedInKey, false);
     _isLoggedIn = false;
     _username = null;
+
+    // Limpa a sessão persistida
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_loggedInUserKey);
+    
     notifyListeners();
   }
 }

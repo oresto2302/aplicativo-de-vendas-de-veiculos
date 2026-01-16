@@ -20,16 +20,27 @@ class CardItem extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 10),
         elevation: 5,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        clipBehavior: Clip.antiAlias, // Garante que a imagem respeite as bordas arredondadas
+        clipBehavior: Clip.antiAlias,
+        // Removido qualquer uso de vehicle.cardColor para seguir o tema do app
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Hero(
-              tag: vehicle.id, // Tag para a animação da imagem
-              child: Image.asset(
-                vehicle.imageUrl!,
+              tag: vehicle.id,
+              child: vehicle.imageUrl.startsWith('assets/')
+                  ? Image.asset( // Mantém suporte aos assets iniciais
+                vehicle.imageUrl,
                 height: 200,
                 fit: BoxFit.cover,
+              )
+                  : Image.network( // Usa rede para fotos do Firebase/ImgBB
+                vehicle.imageUrl,
+                height: 200,
+                fit: BoxFit.cover,
+                errorBuilder: (ctx, err, stack) => const SizedBox(
+                  height: 200,
+                  child: Icon(Icons.broken_image, size: 50),
+                ),
               ),
             ),
             Padding(
@@ -38,64 +49,46 @@ class CardItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    vehicle.model,
+                    '${vehicle.brand} ${vehicle.model}', // Adicionado a marca para ficar completo
                     style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'R\$ ${vehicle.price.toStringAsFixed(2)}',
-                    style: textTheme.titleMedium?.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    'Ano: ${vehicle.year}',
+                    style: textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
-                    'Um excelente carro.',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium,
+                    'R\$ ${vehicle.price.toStringAsFixed(2)}',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
             ),
             const Divider(height: 1),
             Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: Consumer<FavoritesProvider>(
-                  builder: (context, favoritesProvider, child) {
-                    final isFavorite = favoritesProvider.isFavorite(vehicle);
-                    return Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton(
-                        icon: Icon(
-                          isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite ? Colors.red.shade400 : colorScheme.onSurface, 
-                        ),
-                        iconSize: 30,
-                        tooltip: isFavorite ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos',
-                        onPressed: () {
-                          favoritesProvider.toggleFavorite(vehicle);
-
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  isFavorite 
-                                  ? '${vehicle.model} removido dos favoritos.' 
-                                  : '${vehicle.model} adicionado aos favoritos.'
-                                ),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                        },
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: Consumer<FavoritesProvider>(
+                builder: (context, favoritesProvider, child) {
+                  final isFavorite = favoritesProvider.isFavorite(vehicle);
+                  return Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      icon: Icon(
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: isFavorite ? Colors.red.shade400 : colorScheme.onSurface,
                       ),
-                    );
-                  },
-                ),
+                      onPressed: () => favoritesProvider.toggleFavorite(vehicle),
+                    ),
+                  );
+                },
+              ),
             )
-          ],),
+          ],
+        ),
       ),
     );
   }

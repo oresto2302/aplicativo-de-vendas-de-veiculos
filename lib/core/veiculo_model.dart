@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class Vehicle {
@@ -7,44 +6,36 @@ class Vehicle {
   final String model;
   final int year;
   final double price;
-  final String? imageUrl;
-  final Color cardColor;
-  bool isFavorite;
+  final String imageUrl;
 
   Vehicle({
-    String? id,
+    required this.id,
     required this.brand,
     required this.model,
     required this.year,
     required this.price,
-    this.imageUrl,
-    required this.cardColor,
-    this.isFavorite = false,
-  }) : id = id ?? DateTime.now().millisecondsSinceEpoch.toString();
+    required this.imageUrl,
+  });
 
   Map<String, dynamic> toMap() {
     return {
-      'id': id,
       'brand': brand,
       'model': model,
       'year': year,
       'price': price,
       'imageUrl': imageUrl,
-      'cardColor': cardColor.toARGB32(),
-      'isFavorite': isFavorite,
     };
   }
 
-  factory Vehicle.fromMap(Map<String, dynamic> map) {
+  factory Vehicle.fromMap(String id, Map<String, dynamic> map) {
     return Vehicle(
-      id: map['id'],
-      brand: map['brand'],
-      model: map['model'],
-      year: map['year'],
-      price: map['price'],
-      imageUrl: map['imageUrl'],
-      cardColor: Color(map['cardColor']),
-      isFavorite: map['isFavorite'] ?? false,
+      id: id,
+      brand: map['brand'] ?? '',
+      model: map['model'] ?? '',
+      // O segredo está aqui: tryParse protege contra erros
+      year: int.tryParse(map['year'].toString()) ?? 0,
+      price: double.tryParse(map['price'].toString()) ?? 0.0,
+      imageUrl: map['imageUrl'] ?? '',
     );
   }
 }

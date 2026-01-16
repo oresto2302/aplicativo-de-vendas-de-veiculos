@@ -8,6 +8,8 @@ import '../features/login_screen.dart';
 import '../features/register_screen.dart'; 
 import 'auth_service.dart';
 import 'veiculo_model.dart';
+import '../features/register_vehicle_screen.dart';
+
 
 class AppRouter {
   final AuthService authService;
@@ -29,6 +31,10 @@ class AppRouter {
               return DetailsScreen(vehicle: vehicle);
             },
           ),
+          GoRoute(
+            path: 'favorites', // Alterado de '/favorites' para 'favorites' e aninhado
+            builder: (context, state) => const FavoritesScreen(),
+          ),
         ],
       ),
       GoRoute(
@@ -40,12 +46,12 @@ class AppRouter {
         builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
-        path: '/favorites',
-        builder: (context, state) => const FavoritesScreen(),
-      ),
-      GoRoute(
         path: '/about',
         builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: '/register-vehicle',
+        builder: (context, state) => const RegisterVehicleScreen(),
       ),
     ],
     redirect: (BuildContext context, GoRouterState state) {
